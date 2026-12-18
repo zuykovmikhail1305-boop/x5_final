@@ -12,6 +12,7 @@ from src.models import Token, User
 from src.repositories import users
 
 hasher = PasswordHasher()
+verify_slots = asyncio.Semaphore(4)
 
 
 async def login(db: AsyncSession, username: str, password: str) -> str:
@@ -20,7 +21,8 @@ async def login(db: AsyncSession, username: str, password: str) -> str:
     if user is None:
         raise unauthorized()
     try:
-        await asyncio.to_thread(hasher.verify, user.password_hash, password)
+        async with verify_slots:
+            await asyncio.to_thread(hasher.verify, user.password_hash, password)
     except VerifyMismatchError as exc:
         raise unauthorized() from exc
     token = token_urlsafe(32)

@@ -11,6 +11,6 @@ async def run(sessions, interval: float):
         try:
             async with sessions.begin() as db:
                 await bookings.expire(db)
-        except (SQLAlchemyError, OSError, TimeoutError):
+        except (SQLAlchemyError, OSError):
             logging.exception("Ошибка фоновой очистки, повтор через %s с", interval)
         await asyncio.sleep(interval)

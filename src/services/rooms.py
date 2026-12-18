@@ -10,8 +10,8 @@ from src.schemas import AvailabilityResponse, AvailabilitySlot, CreateResourceRe
 MSK = timezone(timedelta(hours=3))
 
 
-async def require_room(db: AsyncSession, room_id: int, *, lock=False, shared=False) -> Room:
-    room = await rooms.find(db, room_id, lock=lock, shared=shared)
+async def require_room(db: AsyncSession, room_id: int, *, lock=False) -> Room:
+    room = await rooms.find(db, room_id, lock=lock)
     if not room:
         raise DomainError("NOT_FOUND", "Переговорка не найдена")
     return room

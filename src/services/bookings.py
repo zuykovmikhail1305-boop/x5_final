@@ -76,7 +76,7 @@ async def create(
         previous = await bookings.by_key(db, user_id, key)
         if previous:
             return replay(previous, digest)
-        require_active(await require_room(db, data.resource_id, lock=True, shared=True))
+        require_active(await require_room(db, data.resource_id, lock=True))
         now = datetime.now(UTC)
         check_times(data, now)
         if await bookings.overlaps(db, data.resource_id, data.starts_at, data.ends_at):

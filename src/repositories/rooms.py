@@ -5,10 +5,10 @@ from src.models import Booking, Room
 from src.repositories.paging import page
 
 
-async def find(db: AsyncSession, room_id: int, *, lock=False, shared=False):
+async def find(db: AsyncSession, room_id: int, *, lock=False):
     query = select(Room).where(Room.id == room_id)
     if lock:
-        query = query.with_for_update(read=shared)
+        query = query.with_for_update()
     return await db.scalar(query)
 
 
