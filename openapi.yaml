@@ -27,6 +27,8 @@ tags:
     description: Брони
   - name: system
     description: Служебные операции
+  - name: equipment
+    description: Оснащение переговорок
 
 paths:
 
@@ -348,6 +350,145 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
 
+  /equipment/{kind}/resources:
+    parameters:
+      - $ref: "#/components/parameters/EquipmentKind"
+    get:
+      tags: [equipment]
+      operationId: listEquippedResources
+      summary: Найти переговорки с указанным оборудованием
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+        - name: is_active
+          in: query
+          required: false
+          schema:
+            type: [boolean, "null"]
+            default: null
+      responses:
+        "200":
+          description: Страница переговорок
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /resources/{resource_id}/equipment:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      tags: [equipment]
+      operationId: listEquipment
+      summary: Посмотреть оснащение переговорки
+      responses:
+        "200":
+          description: Оборудование по типу в алфавитном порядке
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+    post:
+      tags: [equipment]
+      operationId: addEquipment
+      summary: Установить оборудование
+      description: |
+        Только для администратора. Неактивная переговорка даёт RESOURCE_INACTIVE,
+        повторная установка оборудования того же типа даёт EQUIPMENT_EXISTS.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddEquipmentRequest"
+      responses:
+        "201":
+          description: Оборудование установлено
+          headers:
+            Location:
+              description: URL оборудования
+              schema:
+                type: string
+                format: uri-reference
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Equipment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /resources/{resource_id}/equipment/{kind}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+      - $ref: "#/components/parameters/EquipmentKind"
+    get:
+      tags: [equipment]
+      operationId: getEquipment
+      summary: Проверить наличие оборудования
+      responses:
+        "200":
+          description: Оборудование найдено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Equipment"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+    delete:
+      tags: [equipment]
+      operationId: removeEquipment
+      summary: Снять оборудование
+      description: |
+        Только для администратора. Пока есть текущая или будущая бронь
+        в статусе pending или confirmed, операция запрещена.
+      responses:
+        "204":
+          description: Оборудование снято
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+        "409":
+          description: Оборудование требуется для брони
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: EQUIPMENT_IN_USE
+                  message: "В переговорке есть незавершённые брони"
+                  details: []
+                  request_id: "req_34dc002a"
+
 components:
 
   securitySchemes:
@@ -409,7 +550,52 @@ components:
         format: uuid
       example: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
 
+    EquipmentKind:
+      name: kind
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/EquipmentKind"
+      example: projector
+
   schemas:
+
+    EquipmentKind:
+      type: string
+      enum: [projector, whiteboard, video]
+      description: Проектор, маркерная доска или видеоконференцсвязь.
+      examples: [projector]
+
+    AddEquipmentRequest:
+      type: object
+      required: [kind]
+      properties:
+        kind:
+          $ref: "#/components/schemas/EquipmentKind"
+      examples:
+        - kind: projector
+
+    Equipment:
+      type: object
+      required: [resource_id, kind, created_at]
+      properties:
+        resource_id:
+          type: integer
+          format: int64
+        kind:
+          $ref: "#/components/schemas/EquipmentKind"
+        created_at:
+          type: string
+          format: date-time
+      examples:
+        - resource_id: 1
+          kind: projector
+          created_at: "2026-09-01T10:00:00+03:00"
+
+    EquipmentList:
+      type: array
+      items:
+        $ref: "#/components/schemas/Equipment"
 
     TokenRequest:
       type: object
