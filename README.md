@@ -28,7 +28,7 @@ docker compose up -d --build --wait
 
 ```bash
 api=http://localhost:8000/api/v1
-field() { python -c "import json,sys; print(json.load(sys.stdin)['$1'])"; }
+field() { python -c "import json,sys; sys.stdout.write(str(json.load(sys.stdin)['$1']))"; }
 token() {
   curl -fsS "$api/auth/token" -H 'Content-Type: application/json' \
     -d "{\"username\":\"$1\",\"password\":\"$1-secret\"}" | field access_token
@@ -36,13 +36,13 @@ token() {
 admin=$(token admin)
 alice=$(token alice)
 room=$(curl -fsS "$api/resources" -H "Authorization: Bearer $admin" \
-  -H 'Content-Type: application/json' -d '{"name":"Север","capacity":6}' | field id)
+  -H 'Content-Type: application/json' -d '{"name":"North","capacity":6}' | field id)
 curl -fsS "$api/resources/$room/equipment" -H "Authorization: Bearer $admin" \
   -H 'Content-Type: application/json' -d '{"kind":"projector"}'
 curl -fsS "$api/equipment/projector/resources" -H "Authorization: Bearer $alice"
 
-day=$(python -c 'from datetime import date,timedelta; d=date.today(); print(d+timedelta(days=7-d.weekday()))')
-key=$(python -c 'import uuid; print(uuid.uuid4())')
+day=$(python -c 'from datetime import date,timedelta; d=date.today(); print(d+timedelta(days=7-d.weekday()), end="")')
+key=$(python -c 'import uuid; print(uuid.uuid4(), end="")')
 curl -fsS "$api/resources/$room/availability?date=$day" -H "Authorization: Bearer $alice"
 booking=$(curl -fsS "$api/bookings" -H "Authorization: Bearer $alice" \
   -H "Idempotency-Key: $key" -H 'Content-Type: application/json' \
