@@ -1,0 +1,67 @@
+services:
+  init:
+    image: python:3.12-slim
+    volumes:
+      - credentials:/run/credentials
+    command:
+      - python
+      - -c
+      - |
+        import pathlib, secrets
+        path = pathlib.Path("/run/credentials/POSTGRES_PASSWORD")
+        if not path.exists():
+            path.write_text(secrets.token_urlsafe(32))
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: booking
+      POSTGRES_USER: booking
+      POSTGRES_PASSWORD_FILE: /run/credentials/POSTGRES_PASSWORD
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    volumes:
+      - credentials:/run/credentials:ro
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "booking", "-d", "booking"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  calendar:
+    build: .
+    command: ["uvicorn", "stub_calendar.main:app", "--host", "0.0.0.0", "--port", "9000", "--timeout-graceful-shutdown", "2"]
+    ports:
+      - "127.0.0.1:9000:9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:9000/control/mode', timeout=2)"]
+      interval: 3s
+      timeout: 4s
+      retries: 15
+
+  api:
+    build: .
+    environment:
+      POSTGRES_HOST: db
+      CALENDAR_BASE_URL: ${CALENDAR_BASE_URL:-http://calendar:9000}
+      CALENDAR_CACHE_SECONDS: ${CALENDAR_CACHE_SECONDS:-5}
+      SWEEP_SECONDS: ${SWEEP_SECONDS:-5}
+    volumes:
+      - credentials:/run/credentials:ro
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      calendar:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+
+volumes:
+  credentials:
+  data:

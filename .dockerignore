@@ -1,0 +1,15 @@
+**
+!Dockerfile
+!requirements.txt
+!src/
+!src/**/*.py
+!stub_calendar/
+!stub_calendar/main.py
+!alembic.ini
+!migrations/
+!migrations/**/*.py
+!migrations/script.py.mako
+!openapi.yaml
+**/__pycache__
+**/*.pyc
+.env
