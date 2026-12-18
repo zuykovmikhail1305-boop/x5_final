@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 from src.calendar import Calendar
 from src.config import settings
 from src.handlers import register_handlers
-from src.routers import auth, bookings, rooms
+from src.routers import auth, bookings, equipment, rooms
 from src.services import cleanup
 
 
@@ -42,7 +42,7 @@ app.openapi_schema = yaml.safe_load(
     (Path(__file__).resolve().parents[1] / "openapi.yaml").read_text(encoding="utf-8")
 )
 register_handlers(app)
-for router in (auth.router, rooms.router, bookings.router):
+for router in (auth.router, rooms.router, bookings.router, equipment.router):
     app.include_router(router, prefix="/api/v1")
 
 
