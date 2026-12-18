@@ -97,3 +97,17 @@ class AvailabilityResponse(BaseModel):
     resource_id: int
     date: date
     slots: list[AvailabilitySlot]
+
+
+EquipmentKind = Literal["projector", "whiteboard", "video"]
+
+
+class AddEquipmentRequest(BaseModel):
+    kind: EquipmentKind
+
+
+class EquipmentResponse(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    resource_id: int
+    kind: EquipmentKind
+    created_at: datetime

@@ -46,3 +46,10 @@ class Booking(Base):
     calendar_data_stale: Mapped[bool]
     idem_key: Mapped[UUID]
     body_hash: Mapped[bytes]
+
+
+class Equipment(Base):
+    __tablename__ = "equipment"
+    resource_id: Mapped[int] = mapped_column(ForeignKey("rooms.id"), primary_key=True)
+    kind: Mapped[str] = mapped_column(String(32), primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
