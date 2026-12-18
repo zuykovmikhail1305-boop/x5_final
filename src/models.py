@@ -8,6 +8,7 @@ from sqlalchemy import (
     Identity,
     Index,
     String,
+    Text,
     UniqueConstraint,
     func,
     text,
@@ -23,7 +24,7 @@ class User(Base):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True)
-    password_hash: Mapped[str]
+    password_hash: Mapped[str] = mapped_column(Text)
     is_admin: Mapped[bool]
 
 
@@ -63,7 +64,7 @@ class Booking(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     starts_at: Mapped[datetime]
     ends_at: Mapped[datetime]
-    status: Mapped[str] = mapped_column(default="pending")
+    status: Mapped[str] = mapped_column(Text, default="pending")
     comment: Mapped[str | None] = mapped_column(String(500))
     created_at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
     calendar_data_stale: Mapped[bool]
