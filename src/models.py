@@ -1,7 +1,17 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, String, func
+from sqlalchemy import (
+    BigInteger,
+    DateTime,
+    ForeignKey,
+    Identity,
+    Index,
+    String,
+    UniqueConstraint,
+    func,
+    text,
+)
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -11,7 +21,7 @@ class Base(DeclarativeBase):
 
 class User(Base):
     __tablename__ = "users"
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     username: Mapped[str] = mapped_column(String(64), unique=True)
     password_hash: Mapped[str]
     is_admin: Mapped[bool]
@@ -19,14 +29,16 @@ class User(Base):
 
 class Token(Base):
     __tablename__ = "tokens"
+    __table_args__ = (Index("tokens_expiry", "expires_at"),)
     digest: Mapped[bytes] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
     expires_at: Mapped[datetime]
 
 
 class Room(Base):
     __tablename__ = "rooms"
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    __table_args__ = (Index("rooms_active", "is_active", "id"),)
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     name: Mapped[str] = mapped_column(String(120))
     capacity: Mapped[int]
     is_active: Mapped[bool]
@@ -35,7 +47,18 @@ class Room(Base):
 
 class Booking(Base):
     __tablename__ = "bookings"
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    __table_args__ = (
+        UniqueConstraint("user_id", "idem_key"),
+        Index("by_start", "user_id", "starts_at", "id"),
+        Index("by_creation", "user_id", "created_at", "id"),
+        Index("by_room", "user_id", "resource_id", "starts_at", "id"),
+        Index("by_state", "user_id", "status", "starts_at", "id"),
+        Index("pending_expiry", "created_at", postgresql_where=text("status = 'pending'")),
+        Index(
+            "occupied", "resource_id", "ends_at", postgresql_where=text("status <> 'cancelled'")
+        ),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, Identity(), primary_key=True)
     resource_id: Mapped[int] = mapped_column(ForeignKey("rooms.id"))
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
     starts_at: Mapped[datetime]
@@ -50,6 +73,9 @@ class Booking(Base):
 
 class Equipment(Base):
     __tablename__ = "equipment"
-    resource_id: Mapped[int] = mapped_column(ForeignKey("rooms.id"), primary_key=True)
+    __table_args__ = (Index("rooms_by_equipment", "kind", "resource_id"),)
+    resource_id: Mapped[int] = mapped_column(
+        ForeignKey("rooms.id", ondelete="CASCADE"), primary_key=True
+    )
     kind: Mapped[str] = mapped_column(String(32), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(server_default=func.clock_timestamp())
